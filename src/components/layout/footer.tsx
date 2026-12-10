@@ -6,28 +6,28 @@ const footerGroups = [
   {
     title: "Explore",
     links: [
-      { label: "Discover", href: "#discover" },
-      { label: "Trending This Week", href: "#trending" },
-      { label: "Browse Categories", href: "#categories" },
-      { label: "Open Source", href: "#discover" },
+      { label: "Discover", href: "/discover" },
+      { label: "Popular This Week", href: "/popular" },
+      { label: "Latest Launches", href: "/latest" },
+      { label: "Categories", href: "/categories" },
+      { label: "Collections", href: "/collections" },
     ],
   },
   {
     title: "Makers",
     links: [
-      { label: "Publish a Project", href: "#community" },
-      { label: "Submission Guidelines", href: "#community" },
-      { label: "GitHub Import", href: "#community" },
-      { label: "Creator Profiles", href: "#discover" },
+      { label: "Publish a Project", href: "/submit" },
+      { label: "GitHub Import", href: "/submit?mode=github" },
+      { label: "Creator Studio", href: "/dashboard" },
+      { label: "Open Source", href: "/categories/open-source" },
     ],
   },
   {
     title: "Platform",
     links: [
-      { label: "About The Hub", href: "#community" },
-      { label: "Privacy Policy", href: "#privacy" },
-      { label: "Terms of Use", href: "#terms" },
-      { label: "Safety & Moderation", href: "#terms" },
+      { label: "About The Hub", href: "/#community" },
+      { label: "Sign In", href: "/login" },
+      { label: "Profile Settings", href: "/settings/profile" },
     ],
   },
 ];
@@ -55,11 +55,11 @@ export function Footer() {
                 <ArrowUpRight className="h-3.5 w-3.5 text-[#607789]" />
               </Link>
               <Link
-                href="#discover"
+                href="/discover"
                 className="inline-flex h-9 items-center gap-2 rounded-full border border-[#D2E8F4] bg-white/80 px-3.5 text-sm font-medium text-[#142D40] transition-colors hover:border-[#248DD4]/50 hover:bg-white"
               >
                 <Globe className="h-4 w-4 text-[#59C7DF]" />
-                Community
+                Discover
               </Link>
             </div>
           </div>
@@ -73,12 +73,12 @@ export function Footer() {
                 <ul className="space-y-2.5">
                   {group.links.map((link) => (
                     <li key={link.label}>
-                      <a
+                      <Link
                         href={link.href}
                         className="text-[15px] text-[#607789] transition-colors hover:text-[#248DD4]"
                       >
                         {link.label}
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>

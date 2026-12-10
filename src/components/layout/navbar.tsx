@@ -30,40 +30,42 @@ import { cn } from "@/lib/utils";
 
 const discoverMenuItems = [
   {
-    label: "Popular projects",
-    desc: "Most liked and bookmarked by the community.",
+    label: "All software",
+    desc: "Search and filter the full catalogue on The Hub.",
     href: "/discover",
+    icon: Compass,
+  },
+  {
+    label: "Popular this week",
+    desc: "Most liked and bookmarked by the community.",
+    href: "/popular",
     icon: Flame,
   },
   {
-    label: "Recently published",
-    desc: "Fresh independent tools and apps added recently.",
-    href: "/discover?sort=recently_published",
+    label: "Latest launches",
+    desc: "Fresh independent tools and apps published recently.",
+    href: "/latest",
     icon: Clock,
-  },
-  {
-    label: "Trending",
-    desc: "Projects gaining momentum this week.",
-    href: "/#popular",
-    icon: TrendingUp,
   },
   {
     label: "Categories",
     desc: "Browse by craft, platform, and discipline.",
-    href: "/#categories",
+    href: "/categories",
     icon: Layers,
   },
   {
-    label: "Editor selections",
-    desc: "Curated software highlights and showcases.",
-    href: "/#featured",
-    icon: Sparkles,
+    label: "Collections",
+    desc: "Editorially curated software showcases.",
+    href: "/collections",
+    icon: Bookmark,
   },
 ];
 
 const navLinks = [
-  { label: "Categories", href: "/#categories", icon: Layers },
-  { label: "Collections", href: "/#popular", icon: Bookmark },
+  { label: "Popular", href: "/popular", icon: TrendingUp },
+  { label: "Latest", href: "/latest", icon: Clock },
+  { label: "Categories", href: "/categories", icon: Layers },
+  { label: "Collections", href: "/collections", icon: Bookmark },
 ];
 
 export function HubLogo({ className }: { className?: string }) {
@@ -245,11 +247,11 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full px-4 pt-3 sm:px-6 sm:pt-4">
+    <header className="pointer-events-none sticky top-0 z-40 w-full px-4 pt-3 sm:px-6 sm:pt-4">
       <nav
         aria-label="Primary navigation"
         className={cn(
-          "relative mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-full px-4 py-2.5 sm:px-5 transition-all duration-300",
+          "pointer-events-auto relative mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5 transition-all duration-300",
           scrolled
             ? "aero-glass shadow-[0_16px_40px_-16px_rgba(20,45,64,0.16)]"
             : "aero-glass-soft"
@@ -294,7 +296,7 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="aero-glass absolute left-0 top-[calc(100%+14px)] z-50 w-[440px] rounded-[22px] p-3"
+                  className="aero-glass absolute left-0 top-[calc(100%+14px)] z-50 w-[440px] rounded-[22px] bg-white/94 p-3 backdrop-blur-xl"
                 >
                   <div className="grid gap-1">
                     {discoverMenuItems.map((item) => {
@@ -326,15 +328,24 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
             </AnimatePresence>
           </div>
 
-          {navLinks.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="rounded-full px-4 py-1.5 text-[15px] font-medium text-[#607789] transition-colors hover:bg-white/85 hover:text-[#142D40]"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {navLinks.map((item) => {
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={cn(
+                  "rounded-full px-3.5 py-1.5 text-[14.5px] font-medium transition-colors whitespace-nowrap",
+                  isActive
+                    ? "bg-white text-[#142D40] shadow-xs"
+                    : "text-[#607789] hover:bg-white/85 hover:text-[#142D40]"
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
 
         {/* Right: Search, Submit, Dashboard / Sign in */}

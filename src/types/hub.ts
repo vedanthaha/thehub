@@ -128,3 +128,16 @@ export interface CategoryItem {
   accent: string;
   illustration: string;
 }
+
+export interface CollectionItem {
+  slug: string;
+  name: string;
+  description: string;
+  editor: {
+    name: string;
+    role: string;
+  };
+  projectSlugs: string[];
+  categoryFocus: CategorySlug[];
+  accentTint: string;
+}

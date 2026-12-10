@@ -2,9 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Flame, Clock, Sparkles, RotateCcw, ArrowUpRight } from "lucide-react";
+import Image from "next/image";
+import {
+  Flame,
+  Clock,
+  Sparkles,
+  RotateCcw,
+  ArrowUpRight,
+  Bookmark,
+} from "lucide-react";
 import { CATEGORIES, PROJECTS } from "@/data/projects";
-import { CategoryItem, CategorySlug, Project } from "@/types/hub";
+import { CategoryItem, CollectionItem, Project } from "@/types/hub";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { HeroSection } from "@/components/home/hero-section";
@@ -14,21 +22,27 @@ import { ProjectCard } from "@/components/projects/project-card";
 import { ProjectQuickView } from "@/components/projects/project-quick-view";
 import { SectionEyebrow, SectionHeading } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+
+export interface HomepageCollectionSummary {
+  collection: CollectionItem;
+  projectCount: number;
+  previewImages: Array<{ src: string; name: string }>;
+}
 
 interface HomepageClientProps {
   initialProjects?: Project[];
   categories?: CategoryItem[];
+  collections?: HomepageCollectionSummary[];
   dataSource?: "supabase" | "demo";
 }
 
 export function HomepageClient({
   initialProjects = PROJECTS,
   categories = CATEGORIES,
+  collections = [],
   dataSource = "demo",
 }: HomepageClientProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [activeCategory, setActiveCategory] = React.useState<CategorySlug | "all">("all");
   const [likedIds, setLikedIds] = React.useState<Set<string>>(() => new Set(["proj-lumen"]));
   const [bookmarkedIds, setBookmarkedIds] = React.useState<Set<string>>(
     () => new Set(["proj-tracekit"])
@@ -53,40 +67,78 @@ export function HomepageClient({
     });
   };
 
-  const spotlightProjects = initialProjects.slice(0, 4);
-  const featuredProjects = (
-    initialProjects.filter((p) => p.featured).length > 0
-      ? initialProjects.filter((p) => p.featured)
-      : initialProjects
-  ).slice(0, 2);
-  const trendingProjects = (
-    initialProjects.filter((p) => p.trendingRank !== undefined).length > 0
-      ? initialProjects
-          .filter((p) => p.trendingRank !== undefined)
-          .sort((a, b) => (a.trendingRank ?? 99) - (b.trendingRank ?? 99))
-      : [...initialProjects].sort((a, b) => b.likes - a.likes)
-  ).slice(0, 5);
+  // Deduplicate source pool by ID & slug
+  const uniqueProjects = React.useMemo(() => {
+    const seen = new Set<string>();
+    return initialProjects.filter((p) => {
+      if (seen.has(p.id) || seen.has(p.slug)) return false;
+      seen.add(p.id);
+      seen.add(p.slug);
+      return true;
+    });
+  }, [initialProjects]);
+
+  const spotlightProjects = uniqueProjects.slice(0, 4);
+
+  const latestLaunches = React.useMemo(() => {
+    return [...uniqueProjects]
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
+      .slice(0, 5);
+  }, [uniqueProjects]);
+
+  const popularProjects = React.useMemo(() => {
+    return [...uniqueProjects]
+      .sort((a, b) => {
+        const scoreA = a.likes + a.bookmarks;
+        const scoreB = b.likes + b.bookmarks;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return b.publishedAt.localeCompare(a.publishedAt);
+      })
+      .slice(0, 5);
+  }, [uniqueProjects]);
+
+  const recentlyUpdated = React.useMemo(() => {
+    return [...uniqueProjects]
+      .filter((p) => Boolean(p.version && p.updatedDate))
+      .sort((a, b) => b.updatedDate.localeCompare(a.updatedDate))
+      .slice(0, 4);
+  }, [uniqueProjects]);
+
+  const featuredCreators = React.useMemo(() => {
+    const map = new Map<string, Project["creator"]>();
+    for (const p of uniqueProjects) {
+      if (!map.has(p.creator.username)) {
+        map.set(p.creator.username, p.creator);
+      }
+      if (map.size >= 4) break;
+    }
+    return Array.from(map.values());
+  }, [uniqueProjects]);
+
+  // Image-led Recent Projects grid — prioritize projects not already in top 3 latest launches
+  const editorialGridProjects = React.useMemo(() => {
+    const topIds = new Set(latestLaunches.slice(0, 3).map((p) => p.id));
+    const remaining = uniqueProjects.filter((p) => !topIds.has(p.id));
+    const pool = remaining.length >= 4 ? remaining : uniqueProjects;
+    return pool.slice(0, 6);
+  }, [uniqueProjects, latestLaunches]);
 
   const filteredProjects = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return initialProjects.filter((project) => {
-      const matchesCategory =
-        activeCategory === "all" || project.category === activeCategory;
-      if (!matchesCategory) return false;
-      if (!q) return true;
-
-      return (
+    if (!q) return [];
+    return uniqueProjects.filter(
+      (project) =>
         project.name.toLowerCase().includes(q) ||
         project.tagline.toLowerCase().includes(q) ||
         project.description.toLowerCase().includes(q) ||
         project.categoryLabel.toLowerCase().includes(q) ||
         project.creator.displayName.toLowerCase().includes(q) ||
-        project.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    });
-  }, [searchQuery, activeCategory]);
+        project.tags.some((t) => t.toLowerCase().includes(q)) ||
+        project.technologies.some((tech) => tech.toLowerCase().includes(q))
+    );
+  }, [searchQuery, uniqueProjects]);
 
-  const hasActiveFilter = searchQuery.trim().length > 0 || activeCategory !== "all";
+  const hasSearch = searchQuery.trim().length > 0;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -100,193 +152,37 @@ export function HomepageClient({
           onInspectProject={setSelectedProject}
         />
 
-        {/* Featured Projects — Editorial Showcase */}
-        {!hasActiveFilter && (
-          <section id="featured" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        {/* Live Search Results (only shown when user types in Hero search) */}
+        {hasSearch && (
+          <section
+            id="discover"
+            className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 scroll-mt-24"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <SectionEyebrow>
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Featured Projects
-                </SectionEyebrow>
+                <SectionEyebrow>Search Results</SectionEyebrow>
                 <SectionHeading className="mt-1.5">
-                  Curated highlights this week
+                  {filteredProjects.length}{" "}
+                  {filteredProjects.length === 1 ? "project" : "projects"} matching &ldquo;{searchQuery.trim()}&rdquo;
                 </SectionHeading>
               </div>
-              <p className="font-sans text-[13px] text-[#607789]">
-                {dataSource === "demo"
-                  ? "Sample exhibition data · illustrative listings & placeholder metrics"
-                  : "Live published software on The Hub"}
-              </p>
+              <Button
+                variant="glass"
+                size="sm"
+                onClick={() => setSearchQuery("")}
+              >
+                <RotateCcw className="h-3.5 w-3.5 text-[#248DD4]" />
+                Clear search
+              </Button>
             </div>
 
-            <div className="mt-6 divide-y divide-[#D6E6F2] border-t border-b border-[#D6E6F2]">
-              {featuredProjects.map((project, idx) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
-                  variant="featured"
-                  reversed={idx % 2 === 1}
-                  liked={likedIds.has(project.id)}
-                  bookmarked={bookmarkedIds.has(project.id)}
-                  onToggleLike={toggleLike}
-                  onToggleBookmark={toggleBookmark}
-                  onSelect={setSelectedProject}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Recently Published / Discovery Grid */}
-        <section id="discover" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <SectionEyebrow>
-                <Clock className="h-3.5 w-3.5" />
-                {hasActiveFilter ? "Filtered Results" : "Recently Published"}
-              </SectionEyebrow>
-              <SectionHeading className="mt-1.5">
-                {hasActiveFilter
-                  ? `${filteredProjects.length} ${
-                      filteredProjects.length === 1 ? "project" : "projects"
-                    } found`
-                  : "Fresh from independent makers"}
-              </SectionHeading>
-            </div>
-
-            {/* Quick category filter tabs */}
-            <div className="flex flex-wrap items-center gap-1 rounded-[10px] border border-[#D2E8F4] bg-white/65 p-1">
-              {(
-                [
-                  { slug: "all", label: "All" },
-                  { slug: "developer-tools", label: "Dev Tools" },
-                  { slug: "ai-ml", label: "AI & ML" },
-                  { slug: "design-creative", label: "Creative" },
-                  { slug: "productivity", label: "Productivity" },
-                ] as const
-              ).map((pill) => {
-                const active = activeCategory === pill.slug;
-                return (
-                  <button
-                    key={pill.slug}
-                    type="button"
-                    onClick={() => setActiveCategory(pill.slug)}
-                    className={cn(
-                      "rounded-[7px] px-3 py-1.5 font-sans text-[14px] font-medium transition-colors cursor-pointer",
-                      active
-                        ? "bg-[#248DD4] text-white shadow-xs"
-                        : "text-[#607789] hover:bg-white/80 hover:text-[#142D40]"
-                    )}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {filteredProjects.length > 0 ? (
-            !hasActiveFilter && filteredProjects.length > 4 ? (
-              <div className="mt-8 space-y-6">
-                {/* Editorial Lead Pair */}
-                <div className="grid gap-6 md:grid-cols-2">
-                  {filteredProjects.slice(0, 2).map((project) => (
-                    <ProjectCard
-                      key={project.id}
-                      project={project}
-                      variant="editorial"
-                      liked={likedIds.has(project.id)}
-                      bookmarked={bookmarkedIds.has(project.id)}
-                      onToggleLike={toggleLike}
-                      onToggleBookmark={toggleBookmark}
-                      onSelect={setSelectedProject}
-                    />
-                  ))}
-                </div>
-                {/* Supporting Editorial Grid */}
-                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  {filteredProjects.slice(2).map((project) => (
-                    <ProjectCard
-                      key={project.id}
-                      project={project}
-                      variant="editorial"
-                      liked={likedIds.has(project.id)}
-                      bookmarked={bookmarkedIds.has(project.id)}
-                      onToggleLike={toggleLike}
-                      onToggleBookmark={toggleBookmark}
-                      onSelect={setSelectedProject}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {filteredProjects.length > 0 ? (
+              <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {filteredProjects.map((project) => (
                   <ProjectCard
                     key={project.id}
                     project={project}
                     variant="editorial"
-                    liked={likedIds.has(project.id)}
-                    bookmarked={bookmarkedIds.has(project.id)}
-                    onToggleLike={toggleLike}
-                    onToggleBookmark={toggleBookmark}
-                    onSelect={setSelectedProject}
-                  />
-                ))}
-              </div>
-            )
-          ) : (
-            <div className="aero-glass-soft mt-8 flex flex-col items-center justify-center rounded-3xl px-6 py-16 text-center">
-              <p className="font-display text-xl font-bold text-[#142D40]">
-                No matching projects yet
-              </p>
-              <p className="mt-2 max-w-md text-[15px] text-[#607789]">
-                Try broadening your search terms or clearing the active category
-                filter to explore everything on The Hub.
-              </p>
-              <Button
-                variant="glass"
-                size="md"
-                className="mt-5"
-                onClick={() => {
-                  setSearchQuery("");
-                  setActiveCategory("all");
-                }}
-              >
-                <RotateCcw className="h-4 w-4 text-[#248DD4]" />
-                Reset filters
-              </Button>
-            </div>
-          )}
-        </section>
-
-        {/* Popular This Week — Product Hunt-inspired Editorial Ranked List + Secondary Column */}
-        <section id="popular" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-7">
-            <div>
-              <SectionEyebrow>
-                <Flame className="h-3.5 w-3.5" />
-                Popular this week
-              </SectionEyebrow>
-              <SectionHeading className="mt-1.5">
-                Software people are saving right now
-              </SectionHeading>
-            </div>
-            <p className="font-sans text-[13px] text-[#5C7487]">
-              Sample exhibition rankings · seeded demo data
-            </p>
-          </div>
-
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-            {/* Primary Column: Ranked List */}
-            <div className="min-w-0 lg:col-span-8">
-              <div className="aero-card overflow-hidden rounded-[18px] divide-y divide-[#D6E6F2]">
-                {trendingProjects.map((project) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    variant="compact"
                     href={`/projects/${project.slug}`}
                     liked={likedIds.has(project.id)}
                     bookmarked={bookmarkedIds.has(project.id)}
@@ -296,43 +192,136 @@ export function HomepageClient({
                   />
                 ))}
               </div>
-            </div>
+            ) : (
+              <div className="aero-card mt-6 rounded-[20px] p-12 text-center space-y-3">
+                <p className="font-display text-xl font-bold text-[#142D40]">
+                  No matching projects found
+                </p>
+                <p className="mx-auto max-w-md font-sans text-[15px] text-[#5C7487]">
+                  Try another keyword or browse the full catalog in Discover.
+                </p>
+                <div className="pt-2 flex justify-center gap-3">
+                  <Button variant="glass" size="sm" onClick={() => setSearchQuery("")}>
+                    Clear search
+                  </Button>
+                  <Button asChild variant="primary" size="sm">
+                    <Link href="/discover">Open Discover</Link>
+                  </Button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
-            {/* Secondary Column: Explore categories, Recently updated, Featured creators */}
-            <aside className="min-w-0 lg:col-span-4 space-y-5">
-              {/* Explore categories */}
-              <div className="aero-card rounded-[18px] p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-[16px] font-bold text-[#142D40]">
-                    Explore categories
-                  </h3>
+        {/* Main Discovery Feed + Secondary Sidebar */}
+        <section
+          id="discover"
+          className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 scroll-mt-24"
+        >
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            {/* Primary Feed Column (8 cols) */}
+            <div className="min-w-0 lg:col-span-8 space-y-12">
+              {/* Latest Launches */}
+              <div id="latest" className="scroll-mt-24">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-5">
+                  <div>
+                    <SectionEyebrow>
+                      <Clock className="h-3.5 w-3.5" />
+                      Latest launches
+                    </SectionEyebrow>
+                    <SectionHeading className="mt-1.5">
+                      Recently published software
+                    </SectionHeading>
+                  </div>
                   <Link
-                    href="/discover"
-                    className="font-sans text-[13px] font-medium text-[#248DD4] hover:underline"
+                    href="/latest"
+                    className="inline-flex items-center gap-1 font-sans text-[14px] font-medium text-[#248DD4] hover:underline shrink-0"
                   >
-                    View all
+                    View all launches
+                    <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-2 font-sans text-[13.5px] text-[#5C7487]">
-                  {CATEGORIES.slice(0, 6).map((cat) => (
-                    <Link
-                      key={cat.slug}
-                      href={`/discover?category=${cat.slug}`}
-                      className="hover:text-[#248DD4] transition-colors"
-                    >
-                      {cat.name}
-                    </Link>
+
+                <div className="aero-card overflow-hidden rounded-[20px] divide-y divide-[#D6E6F2]">
+                  {latestLaunches.map((project) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={project}
+                      variant="compact"
+                      href={`/projects/${project.slug}`}
+                      liked={likedIds.has(project.id)}
+                      bookmarked={bookmarkedIds.has(project.id)}
+                      onToggleLike={toggleLike}
+                      onToggleBookmark={toggleBookmark}
+                      onSelect={setSelectedProject}
+                    />
                   ))}
                 </div>
               </div>
 
-              {/* Recently updated */}
-              <div className="aero-card rounded-[18px] p-5 space-y-3">
-                <h3 className="font-display text-[16px] font-bold text-[#142D40]">
-                  Recently updated
-                </h3>
+              {/* Popular This Week */}
+              <div id="popular" className="scroll-mt-24">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-5">
+                  <div>
+                    <SectionEyebrow>
+                      <Flame className="h-3.5 w-3.5" />
+                      Popular this week
+                    </SectionEyebrow>
+                    <SectionHeading className="mt-1.5">
+                      Software people are saving
+                    </SectionHeading>
+                  </div>
+                  <div className="flex items-center gap-4 shrink-0">
+                    <span className="font-sans text-[12.5px] text-[#607789]">
+                      {dataSource === "demo"
+                        ? "Seeded demo rankings"
+                        : "Community likes & bookmarks"}
+                    </span>
+                    <Link
+                      href="/popular"
+                      className="inline-flex items-center gap-1 font-sans text-[14px] font-medium text-[#248DD4] hover:underline"
+                    >
+                      View all
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="aero-card overflow-hidden rounded-[20px] divide-y divide-[#D6E6F2]">
+                  {popularProjects.map((project, idx) => (
+                    <ProjectCard
+                      key={project.id}
+                      project={{ ...project, trendingRank: idx + 1 }}
+                      variant="compact"
+                      href={`/projects/${project.slug}`}
+                      liked={likedIds.has(project.id)}
+                      bookmarked={bookmarkedIds.has(project.id)}
+                      onToggleLike={toggleLike}
+                      onToggleBookmark={toggleBookmark}
+                      onSelect={setSelectedProject}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Secondary Sidebar Column (4 cols) */}
+            <aside className="min-w-0 lg:col-span-4 space-y-6">
+              {/* Recently Updated Releases */}
+              <div className="aero-card rounded-[18px] p-5 space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-[16px] font-bold text-[#142D40]">
+                    Recently updated
+                  </h3>
+                  <Link
+                    href="/discover?sort=recently_updated"
+                    className="font-sans text-[13px] font-medium text-[#248DD4] hover:underline"
+                  >
+                    Browse
+                  </Link>
+                </div>
                 <div className="divide-y divide-[#D6E6F2]">
-                  {PROJECTS.slice(0, 3).map((proj) => (
+                  {recentlyUpdated.map((proj) => (
                     <Link
                       key={proj.id}
                       href={`/projects/${proj.slug}`}
@@ -343,7 +332,7 @@ export function HomepageClient({
                           {proj.name}
                         </p>
                         <p className="truncate font-mono text-[12px] text-[#5C7487]">
-                          {proj.version} · {proj.updatedAt}
+                          {proj.version} · {proj.updatedDate}
                         </p>
                       </div>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5C7487] group-hover:text-[#248DD4]" />
@@ -352,31 +341,99 @@ export function HomepageClient({
                 </div>
               </div>
 
-              {/* Featured independent creators */}
-              <div className="aero-card rounded-[18px] p-5 space-y-3">
+              {/* Explore Categories */}
+              <div className="aero-card rounded-[18px] p-5 space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-[16px] font-bold text-[#142D40]">
+                    Explore categories
+                  </h3>
+                  <Link
+                    href="/categories"
+                    className="font-sans text-[13px] font-medium text-[#248DD4] hover:underline"
+                  >
+                    View all
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  {categories.slice(0, 6).map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/categories/${cat.slug}`}
+                      className="group flex items-center justify-between rounded-[10px] px-2.5 py-1.5 text-[14px] text-[#5C7487] transition-colors hover:bg-[#EAF6FC]/70 hover:text-[#142D40]"
+                    >
+                      <span className="font-medium group-hover:text-[#248DD4]">
+                        {cat.name}
+                      </span>
+                      <span className="font-mono text-[12px] text-[#607789]">
+                        {cat.count}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Featured Collections */}
+              {collections.length > 0 && (
+                <div className="aero-card rounded-[18px] p-5 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-[16px] font-bold text-[#142D40]">
+                      Curated collections
+                    </h3>
+                    <Link
+                      href="/collections"
+                      className="font-sans text-[13px] font-medium text-[#248DD4] hover:underline"
+                    >
+                      View all
+                    </Link>
+                  </div>
+                  <div className="divide-y divide-[#D6E6F2]">
+                    {collections.slice(0, 4).map((item) => (
+                      <Link
+                        key={item.collection.slug}
+                        href={`/collections/${item.collection.slug}`}
+                        className="group flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-sans text-[14px] font-medium text-[#142D40] group-hover:text-[#248DD4]">
+                            {item.collection.name}
+                          </p>
+                          <p className="font-sans text-[12.5px] text-[#607789]">
+                            {item.projectCount}{" "}
+                            {item.projectCount === 1 ? "project" : "projects"}
+                          </p>
+                        </div>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5C7487] group-hover:text-[#248DD4]" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Independent Creators */}
+              <div className="aero-card rounded-[18px] p-5 space-y-3.5">
                 <h3 className="font-display text-[16px] font-bold text-[#142D40]">
-                  Featured creators
+                  Independent creators
                 </h3>
                 <div className="divide-y divide-[#D6E6F2]">
-                  {PROJECTS.slice(0, 3).map((proj) => (
+                  {featuredCreators.map((creator) => (
                     <Link
-                      key={proj.creator.username}
-                      href={`/u/${proj.creator.username}`}
+                      key={creator.username}
+                      href={`/u/${creator.username}`}
                       className="group flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
                       <span
                         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-[12px] font-bold text-white"
-                        style={{ backgroundColor: proj.creator.avatarTint }}
+                        style={{ backgroundColor: creator.avatarTint }}
                         aria-hidden="true"
                       >
-                        {proj.creator.avatarInitials}
+                        {creator.avatarInitials}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-sans text-[14px] font-medium text-[#142D40] group-hover:text-[#248DD4]">
-                          {proj.creator.displayName}
+                          {creator.displayName}
                         </p>
                         <p className="truncate font-sans text-[12.5px] text-[#5C7487]">
-                          {proj.creator.role}
+                          {creator.role}
                         </p>
                       </div>
                     </Link>
@@ -387,12 +444,117 @@ export function HomepageClient({
           </div>
         </section>
 
+        {/* Featured Collections Showcase */}
+        {collections.length > 0 && (
+          <section
+            id="collections"
+            className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 scroll-mt-24"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <SectionEyebrow>
+                  <Bookmark className="h-3.5 w-3.5" />
+                  Collections
+                </SectionEyebrow>
+                <SectionHeading className="mt-1.5">
+                  Curated software showcases
+                </SectionHeading>
+              </div>
+              <Link
+                href="/collections"
+                className="inline-flex items-center gap-1 self-start font-sans text-[14.5px] font-medium text-[#248DD4] hover:underline"
+              >
+                View all collections
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {collections.slice(0, 4).map(({ collection, projectCount, previewImages }) => (
+                <Link
+                  key={collection.slug}
+                  href={`/collections/${collection.slug}`}
+                  className="aero-card group flex flex-col overflow-hidden rounded-[18px]"
+                >
+                  <div className="grid grid-cols-3 gap-1 bg-[#EAF6FC] p-2 border-b border-[#D2E8F4]/70">
+                    {previewImages.map((img) => (
+                      <div
+                        key={img.name}
+                        className="relative aspect-[4/3] overflow-hidden rounded-[8px] border border-[#D2E8F4] bg-white"
+                      >
+                        <Image
+                          src={img.src}
+                          alt={img.name}
+                          fill
+                          loading="lazy"
+                          sizes="(max-width: 768px) 33vw, 10vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <h3 className="font-display text-[17px] font-bold tracking-[-0.015em] text-[#142D40] group-hover:text-[#248DD4]">
+                        {collection.name}
+                      </h3>
+                      <p className="mt-1.5 font-sans text-[13.5px] leading-snug text-[#5C7487] line-clamp-2">
+                        {collection.description}
+                      </p>
+                    </div>
+                    <p className="mt-3 font-mono text-[12px] text-[#607789]">
+                      {projectCount} {projectCount === 1 ? "project" : "projects"}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Projects — Image-led Editorial Grid */}
+        <section
+          id="recent-projects"
+          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 scroll-mt-24"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <SectionEyebrow>
+                <Sparkles className="h-3.5 w-3.5" />
+                Recent Projects
+              </SectionEyebrow>
+              <SectionHeading className="mt-1.5">
+                Visual showcase from the catalog
+              </SectionHeading>
+            </div>
+            <Link
+              href="/discover"
+              className="inline-flex items-center gap-1 self-start font-sans text-[14.5px] font-medium text-[#248DD4] hover:underline"
+            >
+              Explore full catalog
+              <ArrowUpRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {editorialGridProjects.map((project) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                variant="editorial"
+                href={`/projects/${project.slug}`}
+                liked={likedIds.has(project.id)}
+                bookmarked={bookmarkedIds.has(project.id)}
+                onToggleLike={toggleLike}
+                onToggleBookmark={toggleBookmark}
+                onSelect={setSelectedProject}
+              />
+            ))}
+          </div>
+        </section>
+
         {/* Browse Categories */}
-        <CategoryGrid
-          categories={categories}
-          activeCategory={activeCategory}
-          onSelectCategory={setActiveCategory}
-        />
+        <CategoryGrid categories={categories} />
 
         {/* Community Banner */}
         <CommunitySection />

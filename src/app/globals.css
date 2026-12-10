@@ -27,6 +27,8 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+  overflow-x: clip;
 }
 
 /* Material A: Atmospheric Sky Background with delicate natural light & subtle grain */
@@ -44,7 +46,7 @@ body {
   line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Extremely subtle paper/atmospheric grain overlay */

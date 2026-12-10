@@ -1,8 +1,10 @@
 import { CATEGORIES, PROJECTS } from "@/data/projects";
+import { COLLECTIONS } from "@/data/collections";
 import { createClient, isSupabaseServerConfigured } from "@/lib/supabase/server";
 import {
   CategoryItem,
   CategorySlug,
+  CollectionItem,
   Platform,
   PricingModel,
   Project,
@@ -138,7 +140,9 @@ export async function getLivePublishedProjects(): Promise<{
 
       if (!error && data && data.length > 0) {
         return {
-          projects: data.map((row) => mapRowToProject(row as Record<string, unknown>)),
+          projects: deduplicateProjects(
+            data.map((row) => mapRowToProject(row as Record<string, unknown>))
+          ),
           source: "supabase",
         };
       }
@@ -147,7 +151,7 @@ export async function getLivePublishedProjects(): Promise<{
     }
   }
 
-  return { projects: PROJECTS, source: "demo" };
+  return { projects: deduplicateProjects(PROJECTS), source: "demo" };
 }
 
 export async function getLiveProjectBySlug(
@@ -249,6 +253,69 @@ export function getRelatedProjects(
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((entry) => entry.candidate);
+}
+
+export function deduplicateProjects(projects: Project[]): Project[] {
+  const seenIds = new Set<string>();
+  const seenSlugs = new Set<string>();
+  const result: Project[] = [];
+  for (const p of projects) {
+    if (seenIds.has(p.id) || seenSlugs.has(p.slug)) continue;
+    seenIds.add(p.id);
+    seenSlugs.add(p.slug);
+    result.push(p);
+  }
+  return result;
+}
+
+export function getCategoriesWithRealCounts(pool: Project[]): CategoryItem[] {
+  const counts = new Map<CategorySlug, number>();
+  for (const p of pool) {
+    counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  }
+  return CATEGORIES.map((cat) => ({
+    ...cat,
+    count: counts.get(cat.slug) ?? 0,
+  }));
+}
+
+export function getCategoryBySlug(slug: string): CategoryItem | undefined {
+  return CATEGORIES.find((c) => c.slug === slug);
+}
+
+export function getAllCollections(): CollectionItem[] {
+  return COLLECTIONS;
+}
+
+export function getCollectionBySlug(slug: string): CollectionItem | undefined {
+  return COLLECTIONS.find((c) => c.slug === slug);
+}
+
+export function resolveCollectionProjects(
+  collection: CollectionItem,
+  pool: Project[]
+): Project[] {
+  const bySlug = new Map(pool.map((p) => [p.slug, p]));
+  const matched: Project[] = [];
+  const seen = new Set<string>();
+
+  for (const slug of collection.projectSlugs) {
+    const found = bySlug.get(slug);
+    if (found && !seen.has(found.id)) {
+      seen.add(found.id);
+      matched.push(found);
+    }
+  }
+
+  // If live Supabase data has additional projects in the collection's focus categories, include them cleanly
+  for (const p of pool) {
+    if (!seen.has(p.id) && collection.categoryFocus.includes(p.category) && matched.length < 6) {
+      seen.add(p.id);
+      matched.push(p);
+    }
+  }
+
+  return matched;
 }
 
 export function getAvailableLicenses(pool: Project[] = PROJECTS): string[] {

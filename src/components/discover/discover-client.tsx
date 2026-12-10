@@ -179,8 +179,8 @@ export function DiscoverClient({
           aria-label="Discovery filters"
           className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8"
         >
-          {/* Category Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#D6E6F2]">
+          {/* Category Tabs — wrap cleanly without native horizontal scrollbar */}
+          <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-[#D6E6F2]">
             <button
               type="button"
               onClick={() => setCategory("all")}

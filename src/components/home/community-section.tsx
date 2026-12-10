@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { Github, UploadCloud, ShieldCheck, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BodyText, SectionEyebrow, SectionHeading } from "@/components/ui/typography";
 
 export function CommunitySection() {
   return (
-    <section id="community" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+    <section id="community" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 scroll-mt-24">
       <div className="aero-card rounded-[22px] p-7 sm:p-10 lg:p-12">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
           <div className="min-w-0 lg:col-span-6 space-y-5">
@@ -19,12 +20,14 @@ export function CommunitySection() {
               previews, and a curious community.
             </BodyText>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button size="lg" variant="primary">
-                Publish Your Project
-                <ArrowRight className="h-4.5 w-4.5" />
+              <Button size="lg" variant="primary" asChild>
+                <Link href="/submit">
+                  Publish Your Project
+                  <ArrowRight className="h-4.5 w-4.5" />
+                </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <a href="#discover">Browse Showcase</a>
+                <Link href="/discover">Browse Showcase</Link>
               </Button>
             </div>
           </div>
