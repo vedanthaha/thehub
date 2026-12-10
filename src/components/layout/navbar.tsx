@@ -20,6 +20,8 @@ import {
   Sparkles,
   TrendingUp,
   LayoutDashboard,
+  Settings,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -112,18 +114,34 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const [scrolled, setScrolled] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [discoverOpen, setDiscoverOpen] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
   const [signedInUser, setSignedInUser] = React.useState<{
     email: string;
     initials: string;
+    username: string | null;
+    displayName: string | null;
   } | null>(null);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
+  const accountRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    setDiscoverOpen(false);
+    setAccountOpen(false);
+  }, [pathname]);
 
   React.useEffect(() => {
     if (!isSupabaseConfigured()) return;
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
+    supabase.auth.getUser().then(async ({ data }) => {
       if (data.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("username, display_name")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
         const label =
+          profile?.display_name ||
           data.user.user_metadata?.full_name ||
           data.user.user_metadata?.name ||
           data.user.email ||
@@ -131,6 +149,8 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
         setSignedInUser({
           email: data.user.email ?? "Account",
           initials: String(label).slice(0, 2).toUpperCase(),
+          username: profile?.username ?? null,
+          displayName: profile?.display_name ?? null,
         });
       }
     });
@@ -145,11 +165,18 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDiscoverOpen(false);
+      if (e.key === "Escape") {
+        setDiscoverOpen(false);
+        setAccountOpen(false);
+      }
     };
     const onClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
         setDiscoverOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(target)) {
+        setAccountOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -297,15 +324,101 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
             Studio
           </Link>
 
-          <Link
-            href={signedInUser ? "/dashboard" : "/login"}
-            className="inline-flex h-9.5 items-center gap-2 rounded-full border border-[#D2E8F4] bg-white/80 pl-1.5 pr-3.5 text-sm font-medium text-[#142D40] transition-colors hover:bg-white"
-          >
-            <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-[11px] font-bold text-white">
-              {signedInUser ? signedInUser.initials : <User className="h-3.5 w-3.5" />}
-            </span>
-            <span>{signedInUser ? "Account" : "Sign in"}</span>
-          </Link>
+          {signedInUser ? (
+            <div ref={accountRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountOpen((v) => !v)}
+                aria-expanded={accountOpen}
+                aria-haspopup="true"
+                className={cn(
+                  "inline-flex h-9.5 items-center gap-2 rounded-full border border-[#D2E8F4] bg-white/80 pl-1.5 pr-3 text-sm font-medium text-[#142D40] transition-colors hover:bg-white cursor-pointer",
+                  accountOpen && "bg-white ring-2 ring-[#248DD4]/20"
+                )}
+              >
+                <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-[11px] font-bold text-white">
+                  {signedInUser.initials}
+                </span>
+                <span>Account</span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 text-[#607789] transition-transform duration-200",
+                    accountOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              <AnimatePresence>
+                {accountOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                    className="aero-glass absolute right-0 top-[calc(100%+14px)] z-50 w-64 rounded-[20px] p-2"
+                  >
+                    <div className="border-b border-[#D2E8F4]/80 px-3 py-2.5">
+                      <p className="truncate font-display text-sm font-bold text-[#142D40]">
+                        {signedInUser.displayName || "Creator Account"}
+                      </p>
+                      <p className="truncate font-sans text-xs text-[#607789]">
+                        {signedInUser.email}
+                      </p>
+                    </div>
+                    <div className="mt-1.5 grid gap-0.5">
+                      <Link
+                        href="/dashboard"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-[#248DD4]" />
+                        Creator Dashboard
+                      </Link>
+                      {signedInUser.username && (
+                        <Link
+                          href={`/u/${signedInUser.username}`}
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
+                        >
+                          <User className="h-4 w-4 text-[#248DD4]" />
+                          Public Profile
+                        </Link>
+                      )}
+                      <Link
+                        href="/settings/profile"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
+                      >
+                        <Settings className="h-4 w-4 text-[#248DD4]" />
+                        Profile Settings
+                      </Link>
+                    </div>
+                    <div className="mt-1.5 border-t border-[#D2E8F4]/80 pt-1.5">
+                      <form action="/auth/signout" method="post">
+                        <button
+                          type="submit"
+                          className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#607789] transition-colors hover:bg-white/85 hover:text-[#142D40] cursor-pointer"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          Sign out
+                        </button>
+                      </form>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-9.5 items-center gap-2 rounded-full border border-[#D2E8F4] bg-white/80 pl-1.5 pr-3.5 text-sm font-medium text-[#142D40] transition-colors hover:bg-white"
+            >
+              <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-[11px] font-bold text-white">
+                <User className="h-3.5 w-3.5" />
+              </span>
+              <span>Sign in</span>
+            </Link>
+          )}
         </div>
 
         {/* Mobile Controls */}
@@ -389,17 +502,44 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
                       Submit a Project
                     </Link>
                   </Button>
-                  <Button
-                    asChild
-                    variant="glass"
-                    size="md"
-                    className="w-full justify-center"
-                  >
-                    <Link href="/login" onClick={() => setMobileOpen(false)}>
-                      <User className="h-4 w-4 text-[#248DD4]" />
-                      Sign in
-                    </Link>
-                  </Button>
+                  {signedInUser ? (
+                    <>
+                      <Button
+                        asChild
+                        variant="glass"
+                        size="md"
+                        className="w-full justify-center"
+                      >
+                        <Link href="/settings/profile" onClick={() => setMobileOpen(false)}>
+                          <Settings className="h-4 w-4 text-[#248DD4]" />
+                          Profile Settings
+                        </Link>
+                      </Button>
+                      <form action="/auth/signout" method="post" className="w-full">
+                        <Button
+                          type="submit"
+                          variant="glass"
+                          size="md"
+                          className="w-full justify-center"
+                        >
+                          <LogOut className="h-4 w-4 text-[#607789]" />
+                          Sign out
+                        </Button>
+                      </form>
+                    </>
+                  ) : (
+                    <Button
+                      asChild
+                      variant="glass"
+                      size="md"
+                      className="w-full justify-center"
+                    >
+                      <Link href="/login" onClick={() => setMobileOpen(false)}>
+                        <User className="h-4 w-4 text-[#248DD4]" />
+                        Sign in
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </Dialog.Content>
             </Dialog.Portal>
