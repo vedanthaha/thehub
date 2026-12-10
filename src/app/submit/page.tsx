@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function SubmitPage({
   searchParams,
 }: {
-  searchParams: Promise<{ draft?: string }>;
+  searchParams: Promise<{ draft?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const configured = isSupabaseServerConfigured();
@@ -83,6 +83,7 @@ export default async function SubmitPage({
           supabaseConfigured={configured}
           userId={userId}
           initialDraft={initialDraft}
+          initialStep={params.mode === "manual" && !initialDraft ? 2 : 0}
         />
       </main>
       <Footer />

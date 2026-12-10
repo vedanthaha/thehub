@@ -81,6 +81,7 @@ interface SubmitWizardProps {
   supabaseConfigured: boolean;
   userId: string | null;
   initialDraft?: DraftInitialData | null;
+  initialStep?: number;
 }
 
 function slugify(input: string): string {
@@ -95,9 +96,10 @@ export function SubmitWizardClient({
   supabaseConfigured,
   userId,
   initialDraft,
+  initialStep = 0,
 }: SubmitWizardProps) {
   const router = useRouter();
-  const [step, setStep] = React.useState(0);
+  const [step, setStep] = React.useState(initialStep);
   const [githubInput, setGithubInput] = React.useState(initialDraft?.github_url ?? "");
   const [importing, setImporting] = React.useState(false);
   const [importSuccess, setImportSuccess] = React.useState(false);

@@ -22,6 +22,7 @@ import {
   LayoutDashboard,
   Settings,
   LogOut,
+  FolderOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -119,10 +120,15 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
     email: string;
     initials: string;
     username: string | null;
-    displayName: string | null;
+    displayName: string;
+    avatarUrl: string | null;
+    profileCompleted: boolean;
   } | null>(null);
+  const [avatarFailed, setAvatarFailed] = React.useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const accountRef = React.useRef<HTMLDivElement>(null);
+  const accountTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const accountMenuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     setDiscoverOpen(false);
@@ -136,21 +142,33 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
       if (data.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("username, display_name")
+          .select("username, display_name, avatar_url, onboarding_completed_at")
           .eq("id", data.user.id)
           .maybeSingle();
 
-        const label =
+        const meta = data.user.user_metadata ?? {};
+        const displayName = String(
           profile?.display_name ||
-          data.user.user_metadata?.full_name ||
-          data.user.user_metadata?.name ||
-          data.user.email ||
-          "U";
+            meta.full_name ||
+            meta.name ||
+            meta.user_name ||
+            profile?.username ||
+            data.user.email ||
+            "Creator"
+        );
+        const avatarUrl =
+          profile?.avatar_url || meta.avatar_url || meta.picture || null;
+
+        setAvatarFailed(false);
         setSignedInUser({
           email: data.user.email ?? "Account",
-          initials: String(label).slice(0, 2).toUpperCase(),
+          initials: displayName.slice(0, 2).toUpperCase(),
           username: profile?.username ?? null,
-          displayName: profile?.display_name ?? null,
+          displayName,
+          avatarUrl,
+          profileCompleted: Boolean(
+            profile?.username && profile?.onboarding_completed_at
+          ),
         });
       }
     });
@@ -167,7 +185,10 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDiscoverOpen(false);
-        setAccountOpen(false);
+        if (accountOpen) {
+          setAccountOpen(false);
+          accountTriggerRef.current?.focus();
+        }
       }
     };
     const onClickOutside = (e: MouseEvent) => {
@@ -185,7 +206,29 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("mousedown", onClickOutside);
     };
-  }, []);
+  }, [accountOpen]);
+
+  const handleAccountMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      accountMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []
+    );
+    if (items.length === 0) return;
+
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(currentIndex + 1) % items.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(currentIndex - 1 + items.length) % items.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
 
   const handleSearchClick = () => {
     if (onFocusSearch) {
@@ -327,18 +370,29 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
           {signedInUser ? (
             <div ref={accountRef} className="relative">
               <button
+                ref={accountTriggerRef}
                 type="button"
                 onClick={() => setAccountOpen((v) => !v)}
                 aria-expanded={accountOpen}
-                aria-haspopup="true"
+                aria-haspopup="menu"
+                aria-label="Account menu"
                 className={cn(
                   "inline-flex h-9.5 items-center gap-2 rounded-full border border-[#D2E8F4] bg-white/80 pl-1.5 pr-3 text-sm font-medium text-[#142D40] transition-colors hover:bg-white cursor-pointer",
                   accountOpen && "bg-white ring-2 ring-[#248DD4]/20"
                 )}
               >
-                <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-[11px] font-bold text-white">
-                  {signedInUser.initials}
-                </span>
+                {signedInUser.avatarUrl && !avatarFailed ? (
+                  <img
+                    src={signedInUser.avatarUrl}
+                    alt={signedInUser.displayName}
+                    onError={() => setAvatarFailed(true)}
+                    className="h-6.5 w-6.5 rounded-full object-cover border border-[#D2E8F4]"
+                  />
+                ) : (
+                  <span className="flex h-6.5 w-6.5 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-[11px] font-bold text-white">
+                    {signedInUser.initials}
+                  </span>
+                )}
                 <span>Account</span>
                 <ChevronDown
                   className={cn(
@@ -351,56 +405,107 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
               <AnimatePresence>
                 {accountOpen && (
                   <motion.div
+                    ref={accountMenuRef}
+                    role="menu"
+                    aria-label="Account options"
+                    onKeyDown={handleAccountMenuKeyDown}
                     initial={{ opacity: 0, y: 8, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="aero-glass absolute right-0 top-[calc(100%+14px)] z-50 w-64 rounded-[20px] p-2"
+                    className="aero-glass absolute right-0 top-[calc(100%+14px)] z-50 w-72 rounded-[20px] bg-white/94 p-2 backdrop-blur-xl shadow-[0_20px_50px_-15px_rgba(20,45,64,0.22)]"
                   >
-                    <div className="border-b border-[#D2E8F4]/80 px-3 py-2.5">
-                      <p className="truncate font-display text-sm font-bold text-[#142D40]">
-                        {signedInUser.displayName || "Creator Account"}
-                      </p>
-                      <p className="truncate font-sans text-xs text-[#607789]">
-                        {signedInUser.email}
-                      </p>
+                    <div className="flex items-center gap-3 border-b border-[#D2E8F4]/80 px-3 py-2.5">
+                      {signedInUser.avatarUrl && !avatarFailed ? (
+                        <img
+                          src={signedInUser.avatarUrl}
+                          alt={signedInUser.displayName}
+                          onError={() => setAvatarFailed(true)}
+                          className="h-9 w-9 shrink-0 rounded-full object-cover border border-[#D2E8F4]"
+                        />
+                      ) : (
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-xs font-bold text-white">
+                          {signedInUser.initials}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-sm font-bold text-[#142D40]">
+                          {signedInUser.displayName}
+                        </p>
+                        <p className="truncate font-sans text-xs text-[#607789]">
+                          {signedInUser.username ? `@${signedInUser.username}` : signedInUser.email}
+                        </p>
+                      </div>
                     </div>
+
                     <div className="mt-1.5 grid gap-0.5">
-                      <Link
-                        href="/dashboard"
-                        onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
-                      >
-                        <LayoutDashboard className="h-4 w-4 text-[#248DD4]" />
-                        Creator Dashboard
-                      </Link>
-                      {signedInUser.username && (
+                      {signedInUser.profileCompleted && signedInUser.username ? (
                         <Link
+                          role="menuitem"
                           href={`/u/${signedInUser.username}`}
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
+                          className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
                         >
                           <User className="h-4 w-4 text-[#248DD4]" />
-                          Public Profile
+                          View Public Profile
+                        </Link>
+                      ) : (
+                        <Link
+                          role="menuitem"
+                          href="/onboarding"
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#248DD4] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
+                        >
+                          <Sparkles className="h-4 w-4 text-[#248DD4]" />
+                          Complete Your Profile
                         </Link>
                       )}
                       <Link
+                        role="menuitem"
+                        href="/dashboard"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-[#248DD4]" />
+                        Creator Studio
+                      </Link>
+                      <Link
+                        role="menuitem"
+                        href="/dashboard?tab=projects"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
+                      >
+                        <FolderOpen className="h-4 w-4 text-[#248DD4]" />
+                        My Projects
+                      </Link>
+                      <Link
+                        role="menuitem"
+                        href="/dashboard?tab=saved"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
+                      >
+                        <Bookmark className="h-4 w-4 text-[#248DD4]" />
+                        Saved Projects
+                      </Link>
+                      <Link
+                        role="menuitem"
                         href="/settings/profile"
                         onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85"
+                        className="flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#142D40] transition-colors hover:bg-white/85 focus:bg-white/85 focus:outline-none"
                       >
                         <Settings className="h-4 w-4 text-[#248DD4]" />
-                        Profile Settings
+                        Account Settings
                       </Link>
                     </div>
                     <div className="mt-1.5 border-t border-[#D2E8F4]/80 pt-1.5">
                       <form action="/auth/signout" method="post">
                         <button
+                          role="menuitem"
                           type="submit"
-                          className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#607789] transition-colors hover:bg-white/85 hover:text-[#142D40] cursor-pointer"
+                          className="flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-sm font-medium text-[#607789] transition-colors hover:bg-white/85 hover:text-[#142D40] focus:bg-white/85 focus:text-[#142D40] focus:outline-none cursor-pointer"
                         >
                           <LogOut className="h-4 w-4" />
-                          Sign out
+                          Sign Out
                         </button>
                       </form>
                     </div>
@@ -504,6 +609,79 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   </Button>
                   {signedInUser ? (
                     <>
+                      <div className="flex items-center gap-3 rounded-2xl border border-[#D2E8F4] bg-white/75 px-3.5 py-2.5">
+                        {signedInUser.avatarUrl && !avatarFailed ? (
+                          <img
+                            src={signedInUser.avatarUrl}
+                            alt={signedInUser.displayName}
+                            onError={() => setAvatarFailed(true)}
+                            className="h-9 w-9 shrink-0 rounded-full object-cover border border-[#D2E8F4]"
+                          />
+                        ) : (
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#59C7DF] to-[#248DD4] text-xs font-bold text-white">
+                            {signedInUser.initials}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-sm font-bold text-[#142D40]">
+                            {signedInUser.displayName}
+                          </p>
+                          <p className="truncate font-sans text-xs text-[#607789]">
+                            {signedInUser.username ? `@${signedInUser.username}` : signedInUser.email}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          asChild
+                          variant="glass"
+                          size="sm"
+                          className="justify-center"
+                        >
+                          <Link href="/dashboard?tab=projects" onClick={() => setMobileOpen(false)}>
+                            <FolderOpen className="h-4 w-4 text-[#248DD4]" />
+                            My Projects
+                          </Link>
+                        </Button>
+                        <Button
+                          asChild
+                          variant="glass"
+                          size="sm"
+                          className="justify-center"
+                        >
+                          <Link href="/dashboard?tab=saved" onClick={() => setMobileOpen(false)}>
+                            <Bookmark className="h-4 w-4 text-[#248DD4]" />
+                            Saved
+                          </Link>
+                        </Button>
+                      </div>
+                      <Button
+                        asChild
+                        variant="glass"
+                        size="md"
+                        className="w-full justify-center"
+                      >
+                        <Link
+                          href={
+                            signedInUser.profileCompleted && signedInUser.username
+                              ? `/u/${signedInUser.username}`
+                              : "/onboarding"
+                          }
+                          onClick={() => setMobileOpen(false)}
+                        >
+                          {signedInUser.profileCompleted && signedInUser.username ? (
+                            <>
+                              <User className="h-4 w-4 text-[#248DD4]" />
+                              View Public Profile
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-4 w-4 text-[#248DD4]" />
+                              Complete Your Profile
+                            </>
+                          )}
+                        </Link>
+                      </Button>
                       <Button
                         asChild
                         variant="glass"
@@ -512,7 +690,7 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
                       >
                         <Link href="/settings/profile" onClick={() => setMobileOpen(false)}>
                           <Settings className="h-4 w-4 text-[#248DD4]" />
-                          Profile Settings
+                          Account Settings
                         </Link>
                       </Button>
                       <form action="/auth/signout" method="post" className="w-full">
@@ -523,7 +701,7 @@ export function Navbar({ onFocusSearch }: { onFocusSearch?: () => void }) {
                           className="w-full justify-center"
                         >
                           <LogOut className="h-4 w-4 text-[#607789]" />
-                          Sign out
+                          Sign Out
                         </Button>
                       </form>
                     </>
