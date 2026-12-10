@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#EEF3F7"/>
+  <rect x="44" y="42" width="312" height="216" rx="16" fill="#FFFFFF" stroke="#D4E1EC"/>
+  <!-- Precision dial on left -->
+  <circle cx="144" cy="150" r="58" fill="#F5F9FC" stroke="#D4E1EC" stroke-width="2"/>
+  <path d="M104 190A56 56 0 1 1 184 190" stroke="#248DD4" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="144" cy="150" r="34" fill="#FFFFFF" stroke="#D4E1EC"/>
+  <line x1="144" y1="150" x2="166" y2="128" stroke="#142D40" stroke-width="3" stroke-linecap="round"/>
+  <!-- Precision toggles on right -->
+  <rect x="234" y="88" width="90" height="34" rx="17" fill="#248DD4"/>
+  <circle cx="307" cy="105" r="13" fill="#FFFFFF"/>
+  <rect x="234" y="142" width="90" height="34" rx="17" fill="#E3ECF3"/>
+  <circle cx="251" cy="159" r="13" fill="#FFFFFF"/>
+  <text x="234" y="210" fill="#5C7487" font-family="monospace" font-size="11">11.4 MB RAM</text>
+</svg>

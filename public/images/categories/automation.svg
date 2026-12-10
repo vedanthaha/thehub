@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F2F7FA"/>
+  <g transform="translate(36, 36)">
+    <rect x="0" y="0" width="328" height="62" rx="10" fill="#FFFFFF" stroke="#D6E6F2"/>
+    <text x="18" y="26" fill="#248DD4" font-family="monospace" font-size="11" font-weight="600">01 TRIGGER</text>
+    <text x="18" y="46" fill="#142D40" font-family="sans-serif" font-size="13" font-weight="600">Watch ~/Exports/*.png</text>
+    <rect x="248" y="20" width="62" height="22" rx="5" fill="#ECF7EB"/>
+    <text x="260" y="35" fill="#2F6D2A" font-family="monospace" font-size="10">ACTIVE</text>
+
+    <line x1="164" y1="62" x2="164" y2="84" stroke="#248DD4" stroke-width="2"/>
+
+    <rect x="0" y="84" width="328" height="62" rx="10" fill="#FFFFFF" stroke="#D6E6F2"/>
+    <text x="18" y="110" fill="#248DD4" font-family="monospace" font-size="11" font-weight="600">02 TRANSFORM</text>
+    <text x="18" y="130" fill="#142D40" font-family="sans-serif" font-size="13" font-weight="600">Encode AVIF · Strip EXIF</text>
+
+    <line x1="164" y1="146" x2="164" y2="168" stroke="#248DD4" stroke-width="2"/>
+
+    <rect x="0" y="168" width="328" height="62" rx="10" fill="#FFFFFF" stroke="#D6E6F2"/>
+    <text x="18" y="194" fill="#248DD4" font-family="monospace" font-size="11" font-weight="600">03 PUBLISH</text>
+    <text x="18" y="214" fill="#142D40" font-family="sans-serif" font-size="13" font-weight="600">Generate SHA-256 Checksum</text>
+  </g>
+</svg>

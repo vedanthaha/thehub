@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+:root {
+  --hub-bg: #eaf6fc;
+  --hub-porcelain: rgba(255, 255, 255, 0.94);
+  --hub-glass: rgba(255, 255, 255, 0.76);
+  --hub-text-primary: #142d40;
+  --hub-text-secondary: #5c7487;
+  --hub-blue: #248dd4;
+  --hub-aqua: #59c7df;
+  --hub-green: #71b96a;
+  --hub-border: #d6e6f2;
+}
+
+@theme inline {
+  --color-hub-bg: var(--hub-bg);
+  --color-hub-ink: var(--hub-text-primary);
+  --color-hub-muted: var(--hub-text-secondary);
+  --color-hub-blue: var(--hub-blue);
+  --color-hub-aqua: var(--hub-aqua);
+  --color-hub-green: var(--hub-green);
+  --color-hub-border: var(--hub-border);
+  --font-display: var(--font-satoshi), "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Material A: Atmospheric Sky Background with delicate natural light & subtle grain */
+body {
+  position: relative;
+  background-color: var(--hub-bg);
+  background-image:
+    radial-gradient(1100px 620px at 18% -6%, rgba(89, 199, 223, 0.18), transparent 65%),
+    radial-gradient(900px 580px at 86% 4%, rgba(36, 141, 212, 0.10), transparent 62%),
+    linear-gradient(180deg, #f4fafe 0%, #eaf6fc 48%, #e4f3fa 100%);
+  background-attachment: fixed;
+  color: var(--hub-text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Extremely subtle paper/atmospheric grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Material C: Frosted Glass — reserved for navigation, mega menus, modals, and floating overlays */
+.aero-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(234, 246, 252, 0.74) 100%
+  );
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border: 1px solid rgba(206, 229, 244, 0.92);
+  box-shadow:
+    0 16px 40px -16px rgba(20, 45, 64, 0.14),
+    0 4px 12px -2px rgba(36, 141, 212, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.aero-glass-soft {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  border: 1px solid rgba(214, 230, 242, 0.85);
+  box-shadow:
+    0 6px 20px -12px rgba(20, 45, 64, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Material B: Porcelain Surfaces — crisp soft white, fine blue-grey border, restrained radius */
+.aero-card {
+  background: var(--hub-porcelain);
+  border: 1px solid var(--hub-border);
+  box-shadow:
+    0 8px 24px -14px rgba(20, 45, 64, 0.07),
+    0 1px 2px rgba(20, 45, 64, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.aero-card:hover {
+  transform: translateY(-2px);
+  border-color: #bcd7ea;
+  box-shadow:
+    0 16px 36px -16px rgba(20, 45, 64, 0.12),
+    0 3px 10px -2px rgba(36, 141, 212, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.aero-pill-primary {
+  background: linear-gradient(180deg, #359ee3 0%, #248dd4 100%);
+  color: #ffffff;
+  border: 1px solid rgba(27, 115, 176, 0.45);
+  box-shadow:
+    0 8px 20px -8px rgba(36, 141, 212, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.aero-pill-primary:hover {
+  background: linear-gradient(180deg, #3da7ed 0%, #2082c6 100%);
+  box-shadow:
+    0 12px 24px -8px rgba(36, 141, 212, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hub-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .aero-card:hover {
+    transform: none;
+  }
+}

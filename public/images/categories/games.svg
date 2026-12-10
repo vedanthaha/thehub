@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <defs>
+    <linearGradient id="gameSky" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6FC2EC"/>
+      <stop offset="65%" stop-color="#CBEFFC"/>
+      <stop offset="100%" stop-color="#F2FAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#gameSky)"/>
+  <circle cx="308" cy="76" r="32" fill="#FFF7D6" fill-opacity="0.95"/>
+  <!-- Distant layered islands -->
+  <path d="M0 226C68 188 134 196 198 220C258 242 328 194 400 212V300H0V226Z" fill="#71B96A" fill-opacity="0.72"/>
+  <path d="M0 250C92 222 178 244 268 232C324 224 366 238 400 246V300H0V250Z" fill="#4E9448"/>
+  <!-- Sleek glider silhouette -->
+  <path d="M132 138L198 112L264 138L198 148L132 138Z" fill="#FFFFFF" stroke="#142D40" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M198 148L198 164L184 158" stroke="#142D40" stroke-width="2" stroke-linecap="round"/>
+  <!-- Minimal HUD -->
+  <text x="28" y="38" fill="#142D40" font-family="monospace" font-size="11" font-weight="600">ALT 420M · WIND 14KT</text>
+</svg>

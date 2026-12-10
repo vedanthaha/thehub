@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <rect x="28" y="28" width="344" height="244" rx="12" fill="#FFFFFF" stroke="#D6E6F2"/>
+  <path d="M28 40C28 33.3726 33.3726 28 40 28H360C366.627 28 372 33.3726 372 40V68H28V40Z" fill="#F2F7FB"/>
+  <line x1="28" y1="68" x2="372" y2="68" stroke="#E2ECF4"/>
+  <text x="46" y="53" fill="#142D40" font-family="monospace" font-size="11" font-weight="600">src/parser.rs · main</text>
+  <text x="316" y="53" fill="#2F6D2A" font-family="monospace" font-size="11" font-weight="600">+42 -8</text>
+  <!-- Diff lines -->
+  <rect x="40" y="86" width="320" height="28" rx="4" fill="#ECF7EB"/>
+  <text x="52" y="104" fill="#2F6D2A" font-family="monospace" font-size="11">+ pub fn verify_repo(url: &amp;Url)</text>
+  <rect x="40" y="122" width="320" height="28" rx="4" fill="#ECF7EB"/>
+  <text x="52" y="140" fill="#2F6D2A" font-family="monospace" font-size="11">+   if url.host() != Some("github.com")</text>
+  <rect x="40" y="158" width="320" height="28" rx="4" fill="#FDF0EE"/>
+  <text x="52" y="176" fill="#A64438" font-family="monospace" font-size="11">-   fetch_unvalidated(raw_input)</text>
+  <text x="46" y="236" fill="#5C7487" font-family="monospace" font-size="11">License: MIT · 142 contributors</text>
+</svg>

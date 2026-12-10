@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#FAF8F5"/>
+  <!-- Ruler ticks -->
+  <rect width="400" height="22" fill="#F1EFEA"/>
+  <g stroke="#B8B3A8" stroke-width="1">
+    <line x1="40" y1="12" x2="40" y2="22"/><line x1="80" y1="15" x2="80" y2="22"/>
+    <line x1="120" y1="12" x2="120" y2="22"/><line x1="160" y1="15" x2="160" y2="22"/>
+    <line x1="200" y1="12" x2="200" y2="22"/><line x1="240" y1="15" x2="240" y2="22"/>
+    <line x1="280" y1="12" x2="280" y2="22"/><line x1="320" y1="15" x2="320" y2="22"/>
+  </g>
+  <!-- Artboard -->
+  <rect x="34" y="44" width="188" height="218" rx="10" fill="#FFFFFF" stroke="#E4E0D8"/>
+  <text x="56" y="156" fill="#142D40" font-family="sans-serif" font-size="88" font-weight="700" letter-spacing="-4">Aa</text>
+  <line x1="48" y1="156" x2="208" y2="156" stroke="#248DD4" stroke-dasharray="3 3"/>
+  <text x="56" y="218" fill="#5C7487" font-family="monospace" font-size="11">SATOSHI · -0.03em</text>
+  <!-- Color palette swatches -->
+  <g transform="translate(244, 44)">
+    <rect x="0" y="0" width="122" height="46" rx="8" fill="#248DD4"/>
+    <rect x="0" y="57" width="122" height="46" rx="8" fill="#E07A5F"/>
+    <rect x="0" y="114" width="122" height="46" rx="8" fill="#71B96A"/>
+    <rect x="0" y="171" width="122" height="46" rx="8" fill="#142D40"/>
+  </g>
+</svg>

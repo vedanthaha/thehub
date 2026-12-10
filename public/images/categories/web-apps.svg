@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#EDF6FC"/>
+  <rect x="28" y="32" width="344" height="268" rx="14" fill="#FFFFFF" stroke="#D2E4F1"/>
+  <!-- Browser top bar -->
+  <path d="M28 46C28 38.268 34.268 32 42 32H358C365.732 32 372 38.268 372 46V74H28V46Z" fill="#F8FBFE"/>
+  <line x1="28" y1="74" x2="372" y2="74" stroke="#E4EFF7"/>
+  <rect x="108" y="42" width="184" height="22" rx="6" fill="#FFFFFF" stroke="#D6E6F2"/>
+  <text x="156" y="57" fill="#5C7487" font-family="sans-serif" font-size="10">app.thehub.dev</text>
+  <!-- Web canvas content -->
+  <rect x="50" y="94" width="300" height="76" rx="10" fill="#F2F9FD" stroke="#D6E6F2"/>
+  <path d="M68 152L118 134L162 142L218 114L276 126L330 106" stroke="#248DD4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="50" y="186" width="92" height="78" rx="8" fill="#F8FBFE" stroke="#E2ECF4"/>
+  <rect x="154" y="186" width="92" height="78" rx="8" fill="#F8FBFE" stroke="#E2ECF4"/>
+  <rect x="258" y="186" width="92" height="78" rx="8" fill="#F8FBFE" stroke="#E2ECF4"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#E6F0F7"/>
+  <rect x="38" y="34" width="362" height="266" rx="16" fill="#FFFFFF" stroke="#C8DCEB"/>
+  <!-- Sidebar -->
+  <path d="M38 50C38 41.1634 45.1634 34 54 34H142V300H38V50Z" fill="#F4F8FB"/>
+  <line x1="142" y1="34" x2="142" y2="300" stroke="#E2ECF4"/>
+  <circle cx="60" cy="54" r="5" fill="#ED6A5E"/>
+  <circle cx="77" cy="54" r="5" fill="#F4BF4F"/>
+  <circle cx="94" cy="54" r="5" fill="#61C554"/>
+  <rect x="54" y="84" width="72" height="24" rx="6" fill="#E8F4FB"/>
+  <rect x="62" y="93" width="48" height="6" rx="3" fill="#248DD4"/>
+  <rect x="62" y="122" width="54" height="6" rx="3" fill="#9BB0C1"/>
+  <rect x="62" y="144" width="44" height="6" rx="3" fill="#9BB0C1"/>
+  <rect x="62" y="166" width="58" height="6" rx="3" fill="#9BB0C1"/>
+  <!-- Main pane -->
+  <rect x="166" y="54" width="198" height="102" rx="10" fill="#EAF6FC" stroke="#D2E8F4"/>
+  <rect x="184" y="76" width="84" height="10" rx="5" fill="#142D40"/>
+  <rect x="184" y="96" width="144" height="7" rx="3.5" fill="#5C7487" fill-opacity="0.45"/>
+  <rect x="184" y="114" width="66" height="22" rx="6" fill="#248DD4"/>
+  <rect x="166" y="174" width="92" height="84" rx="10" fill="#F8FBFE" stroke="#D6E6F2"/>
+  <rect x="272" y="174" width="92" height="84" rx="10" fill="#F8FBFE" stroke="#D6E6F2"/>
+</svg>
